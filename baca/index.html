@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Perpustakaan digital</title><meta name="theme-color" content="#2746c7"><meta name="referrer" content="no-referrer"><meta name="description" content="Buku digital sekolah. Pilih kelas dan mata pelajaran, lalu baca atau unduh."><link rel="icon" href="../ikon-192.png"><link rel="apple-touch-icon" href="../ikon-192.png">
+<link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><title>Perpustakaan digital</title><meta name="theme-color" content="#2746c7"><meta name="referrer" content="no-referrer"><meta name="description" content="Buku digital sekolah. Pilih kelas dan mata pelajaran, lalu baca atau unduh."><link rel="icon" href="../ikon-192.png"><link rel="apple-touch-icon" href="../ikon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#2746c7;--card:#fff;--ink:#13215e;--soft:#e9eefe;--line:#c4d2f7;--mark:#ffe15a;--red:#d9303a;--badbg:#ffe3e5;--dim:#dbe3ff;--link:#ffe15a;--bad:#ffd3d6;--p:#ffe15a;--pf:#13215e;--fok:#ffe15a;--tulis:Kalam,"Segoe Print",cursive}
@@ -40,6 +40,7 @@ body{padding-bottom:40px}main{padding-top:18px}
 #isi{grid-area:2/1;overflow:auto;overscroll-behavior:contain;background:#dfe6fb;outline-offset:-4px}#isi iframe{display:block;width:100%;height:100%;border:0;background:#fff}
 .hl{position:relative;width:var(--w);height:calc(var(--w)*var(--r));margin:0 auto 10px;background:#fff}.hl canvas{display:block;width:100%;height:100%}.hl:not(.jadi)::after{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font:700 34px var(--tulis);color:#93a7e6}
 #tunggu{grid-area:2/1;z-index:2;place-self:center;margin:20px;padding:16px 20px;border-radius:10px;background:#fff;color:#13215e;text-align:center;display:grid;gap:12px;justify-items:center;font-weight:500;max-width:340px;border:3px solid #13215e}
+#tS{width:132px;border-radius:3px 8px 8px 3px;border:1px solid #13215e2e}#tB{width:132px;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}#tB::after{content:"";display:block;width:40%;height:100%;border-radius:3px;background:var(--red);animation:maju 1.1s ease-in-out infinite alternate}@keyframes maju{to{transform:translateX(150%)}}
 #alat{justify-content:space-between}#alat .row{flex-wrap:nowrap;gap:8px}#alat .bulat{min-width:48px;padding:0;font-size:22px}#alat label{display:flex;align-items:center;gap:8px;font-size:15px}#alat input{width:68px;min-height:44px;margin:0;padding:6px 8px;text-align:center}
 </style></head><body>
 <div class="atas"><div class="nm"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 8a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v6H5z" fill="#ffb3cf"/><path d="M19 11a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6H19z" fill="#ffe15a"/><rect x="5" y="13" width="30" height="22" rx="3" fill="#fff"/><path d="M5 20h30" stroke="#d9303a" stroke-width="2"/><path d="M10 26h20M10 30.5h13" stroke="#93a7e6" stroke-width="2" stroke-linecap="round"/></svg><span id="sekolah"></span><div class="logo2"><img src="../logo-pemda.png" alt="Logo pemerintah daerah" onload="this.classList.add('ada');this.parentNode.classList.add('ada')"><img src="../logo-sekolah.png" alt="Logo sekolah" onload="this.classList.add('ada');this.parentNode.classList.add('ada')"></div></div><h1>Perpustakaan digital</h1><p style="font-size:17px">Pilih kelas, lalu baca bukunya.</p></div>
@@ -50,7 +51,7 @@ body{padding-bottom:40px}main{padding-top:18px}
 <div class="row antara"><p id="jml" role="status" style="font-weight:500">Memuat daftar buku…</p><button id="lagi" hidden>Coba lagi</button></div>
 <div id="daftar"></div></div></div>
 </main>
-<div id="baca" role="dialog" aria-modal="true" aria-labelledby="bJ" hidden><div class="bar"><button id="tutup">Tutup</button><b id="bJ"></b></div><div id="isi" tabindex="0" aria-label="Isi buku"></div><div id="tunggu" role="status"><span id="tK"></span><button class="p" id="tU" hidden>Coba lagi</button></div><div class="bar" id="alat" hidden><div class="row"><button class="bulat" id="kecil" aria-label="Perkecil">−</button><button class="bulat" id="besar" aria-label="Perbesar">+</button></div><label>Halaman <input id="hal" type="text" inputmode="numeric" autocomplete="off"><span id="dari"></span></label></div></div>
+<div id="baca" role="dialog" aria-modal="true" aria-labelledby="bJ" hidden><div class="bar"><button id="tutup">Tutup</button><b id="bJ"></b></div><div id="isi" tabindex="0" aria-label="Isi buku"></div><div id="tunggu" role="status"><img id="tS" alt="" hidden><span id="tK"></span><i id="tB" hidden></i><button class="p" id="tU" hidden>Coba lagi</button></div><div class="bar" id="alat" hidden><div class="row"><button class="bulat" id="kecil" aria-label="Perkecil">−</button><button class="bulat" id="besar" aria-label="Perbesar">+</button></div><label>Halaman <input id="hal" type="text" inputmode="numeric" autocomplete="off"><span id="dari"></span></label></div></div>
 <script src="../config.js"></script><script src="../pustaka/buku-digital.js"></script>
 <script>
 const $=i=>document.getElementById(i),B=self.BukuDigital,esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -76,14 +77,16 @@ const ket=t=>{$('ket').hidden=!t;$('ket').textContent=t};
 let asal=null,pembaca=false;
 // ---------- pembaca buku ----------
 let dok=null,urut=0,amat=null,zum=1,kini=1,bukuKini=null;
-const kabar=(t,ulang)=>{$('tunggu').hidden=!t;$('tK').textContent=t||'';$('tU').hidden=!ulang;$('tU').onclick=ulang||null};
+const kabar=(t,ulang)=>{$('tunggu').hidden=!t;$('tK').textContent=t||'';const buka=t==='Membuka buku…',g=buka&&sampulAda.get(bukuKini?.id);$('tB').hidden=!buka;$('tS').hidden=!g;if(g)$('tS').src=g;$('tU').hidden=!ulang;$('tU').onclick=ulang||null};
 const ingat=()=>{try{return JSON.parse(localStorage.getItem('halamanBuku')||'{}')}catch{return{}}};
 const catat=()=>{if(!bukuKini)return;try{const o=ingat();delete o[bukuKini.id];o[bukuKini.id]=kini;const k=Object.keys(o);if(k.length>40)delete o[k[0]];localStorage.setItem('halamanBuku',JSON.stringify(o))}catch{}};
 const lebar=()=>$('isi').style.setProperty('--w',Math.round(Math.min($('isi').clientWidth,900)*zum)+'px');
 const hl=n=>$('isi').children[n-1];
 function lompat(n,sisa=0){n=Math.max(1,Math.min(dok.numPages,n||1));const e=hl(n);$('isi').scrollTop=e.offsetTop-$('isi').offsetTop+sisa*e.offsetHeight;kini=n;$('hal').value=n}
 async function lukis(e){if(e.tugas||e.classList.contains('jadi'))return;const d=dok,n=+e.dataset.n,t=e.tugas={};
- try{const h=await d.getPage(n);if(e.tugas!==t)return;const v=h.getViewport({scale:1});e.style.setProperty('--r',v.height/v.width);
+ try{const h=await d.getPage(n);
+  // Halaman yang sedang dilihat digambar lebih dulu
+  if(n!==kini){h.getOperatorList().catch(()=>{});for(let i=0;i<120&&e.tugas===t&&n!==kini&&hl(kini)&&!hl(kini).classList.contains('jadi');i++)await new Promise(y=>setTimeout(y,60))}if(e.tugas!==t)return;const v=h.getViewport({scale:1});e.style.setProperty('--r',v.height/v.width);
   let s=e.clientWidth/v.width*Math.min(devicePixelRatio||1,2);s=Math.min(s,Math.sqrt(6e6/(v.width*v.height)));const p=h.getViewport({scale:s}),c=document.createElement('canvas');c.width=p.width;c.height=p.height;c.setAttribute('role','img');c.setAttribute('aria-label','Halaman '+n);
   t.r=h.render({canvasContext:c.getContext('2d'),viewport:p});await t.r.promise;if(e.tugas!==t)return;e.replaceChildren(c);e.classList.add('jadi');if(n===kini)kabar('')}
  catch(x){if(x?.name!=='RenderingCancelledException'&&e.tugas===t&&n===kini)kabar('Halaman '+n+' tidak bisa ditampilkan.')}
@@ -115,7 +118,7 @@ let minta=new URLSearchParams(location.search).get('buku')||'';const terima=d=>{
 async function muat(){$('lagi').hidden=true;
  if(contoh){buku=B.CONTOH;siap=true;ket('Contoh tampilan. Folder Drive belum dihubungkan, jadi buku di bawah ini bukan buku asli.');gambar();return}
  const s=B.simpan();if(s)terima(s);gambar();
- try{const d=await B.ambil();terima(d);ket('');gambar();if(minta){const b=buku.find(x=>x.id===minta);minta='';if(b){history.pushState({baca:1},'');buka(b)}}}
+ try{const d=await B.ambil();terima(d);ket('');gambar();if(pembaca&&!navigator.connection?.saveData)setTimeout(()=>B.siapkan().catch(()=>{}),600);if(minta){const b=buku.find(x=>x.id===minta);minta='';if(b){history.pushState({baca:1},'');buka(b)}}}
  catch(e){$('lagi').hidden=false;if(s)ket('Menampilkan daftar terakhir. '+e.message);else $('jml').textContent=e.message}}
 $('lagi').onclick=muat;muat();
 </script></body></html>
