@@ -33,6 +33,14 @@ async function unggah(berkas,{token,nama,jalur},maju=()=>{},jeda=2000){
  for(;;){let r;try{r=await perintah({aksi:'bagian',kunci,awal:p,data:await kode64(berkas.slice(p,p+BAGIAN))})}
   catch(e){if(!e.putus||++gagal>6)throw e;maju(p/berkas.size,true);await new Promise(y=>setTimeout(y,jeda*gagal));try{r=await perintah({aksi:'posisi',kunci})}catch(x){if(!x.putus)throw x;continue}}
   if(r.selesai){maju(1);return r.id}if(r.berikut>p)gagal=0;else if(++gagal>6)throw Error('Unggahan tidak maju. Coba lagi.');p=r.berikut;maju(p/berkas.size)}}
+// Mengecilkan PDF di komputer petugas. Mengembalikan null bila tidak bisa atau tidak jadi lebih kecil, supaya berkas asli yang dipakai.
+const kecilkan=(berkas,maju=()=>{})=>new Promise(y=>{let w,t;const usai=h=>{clearTimeout(t);w?.terminate();y(h)},jaga=ms=>{clearTimeout(t);t=setTimeout(()=>usai(null),ms)};
+ try{w=new Worker(new URL('pustaka/pengecil-pdf.js',location.href))}catch{return usai(null)}
+ jaga(300000);w.onerror=()=>usai(null);w.onmessage=e=>{const d=e.data;if(d.maju){jaga(120000);maju(d.maju)}else usai(d.hasil&&d.hasil.size<berkas.size*.85?d.hasil:null)};w.postMessage(berkas)});
+// Mengambil berkas utuh dari Drive lewat skrip, untuk mengecilkan buku yang sudah telanjur diunggah.
+async function ambilUtuh(b,maju=()=>{}){const n=Math.ceil(b.ukuran/POTONGAN),a=[];let j=0;
+ await Promise.all(Array.from({length:n},(_,i)=>giliran(async()=>{for(let k=0;;k++)try{const d=await minta({baca:b.id,potong:i});a[i]=Uint8Array.from(atob(d.data),c=>c.charCodeAt(0));maju(++j/n);return}catch(e){if(e.tetap||k>=4)throw e;await tunda(1000*2**k)}})));
+ const h=new Blob(a,{type:'application/pdf'});if(h.size!==b.ukuran)throw Error('Berkasnya belum terambil lengkap. Coba lagi.');return h}
 const CONTOH=susun([['Matematika Kelas VII',['Kelas VII','Matematika']],['Matematika Kelas VIII',['Kelas VIII','Matematika']],['Matematika Kelas IX',['Kelas IX','Matematika']],['IPA Kelas VII',['Kelas VII','IPA']],['IPA Kelas VIII',['Kelas VIII','IPA']],['Bahasa Indonesia Kelas VII',['Kelas VII','Bahasa Indonesia']],['Bahasa Indonesia Kelas IX',['Kelas IX','Bahasa Indonesia']],['Modul PJOK Bola Voli',['Kelas VII','PJOK']],['Kumpulan Cerita Rakyat',['Buku cerita']]].map(([n,p],i)=>({i:'contoh-buku-'+i,n:n+'.pdf',p,t:'application/pdf',u:(i+3)*1.7e6})));
 const google=b=>/^application\/vnd\.google-apps\.(document|presentation|spreadsheet|drawing)$/.test(b.jenis);
 // ---------- membaca buku lewat skrip, tanpa membuka Drive ----------
@@ -66,7 +74,7 @@ async function dokumen(b,ulangi){
   // Lanjutannya diambil lebih dulu supaya halaman berikutnya langsung siap.
   if(!hemat&&s1<habis&&!ada.has(s1+1)&&!duluan.has(s1+1))duluan.set(s1+1,potongan(b,s1+1).catch(()=>{duluan.delete(s1+1)}))};
  return L.getDocument({...umum,range:T,rangeChunkSize:131072}).promise}
-return{unggah,hapus:(id,token)=>perintah({aksi:'hapus',id,token}),namaRapi:t=>rapi(t.replace(/\.pdf$/i,'')),kelasNama:t=>kelas(t),ambil,simpan,susun,CONTOH,ROMAWI,dokumen,siapkan,
+return{unggah,hapus:(id,token)=>perintah({aksi:'hapus',id,token}),namaRapi:t=>rapi(t.replace(/\.pdf$/i,'')),kelasNama:t=>kelas(t),ambil,simpan,susun,CONTOH,ROMAWI,dokumen,siapkan,kecilkan,ambilUtuh,
  bisaDibaca:b=>google(b)||b.jenis==='application/pdf',
  // Sampul disimpan seminggu di HP
  async sampul(ids){const l=await laci(),k=i=>new URL('sampul/'+i,location.href).href,o={},cari=[];
