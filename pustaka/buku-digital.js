@@ -15,7 +15,7 @@ async function ambil(){
  const u=self.BUKU_DIGITAL_URL;if(!u)throw Error('Folder Drive belum dihubungkan.');
  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)&&!/^http:\/\/localhost[:/]/.test(u))throw Error('Alamat skrip di config.js harus berakhiran /exec.');
  let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
- try{const r=await fetch(u,{signal:c.signal});d=JSON.parse(await r.text())}catch(e){throw Error(e instanceof SyntaxError?'Skrip Google belum dibuka untuk "Siapa saja". Periksa lagi deployment-nya.':navigator.onLine===false?'Tidak ada internet.':'Daftar buku belum bisa diambil. Periksa internet, lalu coba lagi.')}finally{clearTimeout(t)}
+ try{const r=await fetch(u+'?v=2',{signal:c.signal});d=JSON.parse(await r.text())}catch(e){throw Error(e instanceof SyntaxError?'Skrip Google belum dibuka untuk "Siapa saja". Periksa lagi deployment-nya.':navigator.onLine===false?'Tidak ada internet.':'Daftar buku belum bisa diambil. Periksa internet, lalu coba lagi.')}finally{clearTimeout(t)}
  if(!d||!d.ok||!Array.isArray(d.buku))throw Error(d?.galat||'Jawaban skrip Google tidak dikenali.');
  try{localStorage.setItem('bukuDigital',JSON.stringify({alamat:u,d}))}catch{}
  return{...d,buku:susun(d.buku)}}
@@ -34,10 +34,35 @@ async function unggah(berkas,{token,nama,jalur},maju=()=>{},jeda=2000){
   catch(e){if(!e.putus||++gagal>6)throw e;maju(p/berkas.size,true);await new Promise(y=>setTimeout(y,jeda*gagal));try{r=await perintah({aksi:'posisi',kunci})}catch(x){if(!x.putus)throw x;continue}}
   if(r.selesai){maju(1);return r.id}if(r.berikut>p)gagal=0;else if(++gagal>6)throw Error('Unggahan tidak maju. Coba lagi.');p=r.berikut;maju(p/berkas.size)}}
 const CONTOH=susun([['Matematika Kelas VII',['Kelas VII','Matematika']],['Matematika Kelas VIII',['Kelas VIII','Matematika']],['Matematika Kelas IX',['Kelas IX','Matematika']],['IPA Kelas VII',['Kelas VII','IPA']],['IPA Kelas VIII',['Kelas VIII','IPA']],['Bahasa Indonesia Kelas VII',['Kelas VII','Bahasa Indonesia']],['Bahasa Indonesia Kelas IX',['Kelas IX','Bahasa Indonesia']],['Modul PJOK Bola Voli',['Kelas VII','PJOK']],['Kumpulan Cerita Rakyat',['Buku cerita']]].map(([n,p],i)=>({i:'contoh-buku-'+i,n:n+'.pdf',p,t:'application/pdf',u:(i+3)*1.7e6})));
-const google=b=>b.jenis.startsWith('application/vnd.google-apps.'),jalurG=b=>({'document':'document','presentation':'presentation','spreadsheet':'spreadsheets'})[b.jenis.split('.').pop()];
-return{unggah,hapus:(id,token)=>perintah({aksi:'hapus',id,token}),namaRapi:t=>rapi(t.replace(/\.pdf$/i,'')),kelasNama:t=>kelas(t),ambil,simpan,susun,CONTOH,ROMAWI,
- baca:b=>google(b)&&jalurG(b)?`https://docs.google.com/${jalurG(b)}/d/${b.id}/preview`:`https://drive.google.com/file/d/${b.id}/preview`,
- buka:b=>google(b)&&jalurG(b)?`https://docs.google.com/${jalurG(b)}/d/${b.id}/view`:`https://drive.google.com/file/d/${b.id}/view`,
- unduh:b=>google(b)?jalurG(b)?`https://docs.google.com/${jalurG(b)}/d/${b.id}/export${jalurG(b)==='presentation'?'/pdf':'?format=pdf'}`:'':`https://drive.google.com/uc?export=download&id=${b.id}`,
- sampul:b=>`https://drive.google.com/thumbnail?id=${b.id}&sz=w320`}
+const google=b=>/^application\/vnd\.google-apps\.(document|presentation|spreadsheet|drawing)$/.test(b.jenis);
+// ---------- membaca buku lewat skrip, tanpa membuka Drive ----------
+const POTONGAN=1024*1024,tunda=ms=>new Promise(y=>setTimeout(y,ms));let jalan=0;const antri=[];
+const giliran=async f=>{if(jalan>=3)await new Promise(y=>antri.push(y));jalan++;try{return await f()}finally{jalan--;antri.shift()?.()}};
+async function minta(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);
+ try{const r=await fetch(self.BUKU_DIGITAL_URL+'?'+new URLSearchParams(q),{signal:c.signal}),d=JSON.parse(await r.text());if(!d.ok)throw Object.assign(Error(d.galat||'Buku belum bisa dibuka.'),{tetap:true});return d}finally{clearTimeout(t)}}
+// Potongan yang sudah dibaca disimpan di HP, jadi membuka buku yang sama lagi lebih cepat dan hemat kuota.
+const laci=()=>self.caches?caches.open('buku-digital').catch(()=>null):null;
+async function potongan(b,n){
+ const kunci=new URL(`potongan/${b.id}/${b.ukuran}/${n}`,location.href).href,l=await laci();
+ try{const a=await l?.match(kunci);if(a)return{total:+a.headers.get('X-Total'),utuh:a.headers.get('X-Utuh')==='1',isi:new Uint8Array(await a.arrayBuffer())}}catch{}
+ return giliran(async()=>{for(let i=0;;i++)try{
+   const d=await minta({baca:b.id,potong:n}),isi=Uint8Array.from(atob(d.data),c=>c.charCodeAt(0));
+   l?.put(kunci,new Response(isi.slice(),{headers:{'X-Total':d.total,'X-Utuh':d.utuh?'1':'0'}})).catch(()=>{});return{total:d.total,utuh:!!d.utuh,isi}}
+  catch(e){if(e.tetap||i>=3)throw e;await tunda(900*2**i+Math.random()*900)}})}
+// Menyimpan lima buku terakhir saja supaya HP tidak penuh.
+async function rapikanLaci(id){try{const a=[id,...JSON.parse(localStorage.getItem('bukuTerakhir')||'[]').filter(x=>x!==id)].slice(0,5);localStorage.setItem('bukuTerakhir',JSON.stringify(a));const l=await laci();for(const k of await l.keys())if(!a.some(x=>k.url.includes('/potongan/'+x+'/')))l.delete(k)}catch{}}
+let pdfjs;const muatPdf=()=>pdfjs||(pdfjs=new Promise((y,n)=>{const dasar=new URL('../pustaka/',location.href).href,e=document.createElement('script');e.src=dasar+'pdf.min.js';e.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=dasar+'pdf.worker.min.js';y(pdfjsLib)};e.onerror=()=>{pdfjs=null;e.remove();n(Error('Koneksi terputus.'))};document.head.append(e)}));
+// Hanya potongan yang dibutuhkan halaman yang sedang dibaca yang diambil. ulangi() dipanggil bila koneksi putus di tengah membaca.
+async function dokumen(b,ulangi){
+ const[L,p]=await Promise.all([muatPdf(),potongan(b,0)]),umum={isEvalSupported:false,disableAutoFetch:true,disableStream:true};rapikanLaci(b.id);
+ if(p.utuh||p.isi.length>=p.total)return L.getDocument({...umum,data:p.isi}).promise;
+ const ada=new Map([[0,Promise.resolve(p)]]),ambilP=n=>{if(!ada.has(n))ada.set(n,(async()=>{for(;;)try{return await potongan(b,n)}catch(e){await ulangi(e)}})());return ada.get(n)};
+ const T=new L.PDFDataRangeTransport(p.total,null);
+ T.requestDataRange=async(a,z)=>{const h=new Uint8Array(z-a);for(let n=Math.floor(a/POTONGAN);n*POTONGAN<z;n++){const x=(await ambilP(n)).isi,o=n*POTONGAN,d=Math.max(a,o),s=Math.min(z,o+x.length);h.set(x.subarray(d-o,s-o),d-a)}T.onDataRange(a,h)};
+ return L.getDocument({...umum,range:T,rangeChunkSize:131072}).promise}
+return{unggah,hapus:(id,token)=>perintah({aksi:'hapus',id,token}),namaRapi:t=>rapi(t.replace(/\.pdf$/i,'')),kelasNama:t=>kelas(t),ambil,simpan,susun,CONTOH,ROMAWI,dokumen,
+ bisaDibaca:b=>google(b)||b.jenis==='application/pdf',
+ sampul:async ids=>(await giliran(()=>minta({sampul:ids.join(',')}))).sampul,
+ // Dipakai hanya selama skrip Google masih versi lama
+ bacaLama:b=>`https://drive.google.com/file/d/${b.id}/preview`}
 })();
