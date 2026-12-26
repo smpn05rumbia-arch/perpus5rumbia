@@ -8,14 +8,14 @@ function urai(b){
  const p=(b.p||[]).map(rapi),nama=rapi(String(b.n||'').replace(/\.(pdf|epub|docx?|pptx?|xlsx?|jpe?g|png|mp4|mp3)$/i,''));
  let k='';for(const x of p)k=k||kelas(x,true);k=k||kelas(nama);
  const m=p.find(x=>!kelas(x,true))||'';
- return{id:b.i,judul:nama||'Tanpa judul',kelas:k,mapel:m,ukuran:+b.u||0,jenis:b.t||''}}
+ return{id:b.i,judul:nama||'Tanpa judul',kelas:k,mapel:m,ukuran:+b.u||0,jenis:b.t||'',ringan:!!b.r}}
 const susun=a=>a.map(urai).filter(Boolean).sort((a,b)=>(a.kelas?ROMAWI.indexOf(a.kelas):99)-(b.kelas?ROMAWI.indexOf(b.kelas):99)||a.mapel.localeCompare(b.mapel,'id')||a.judul.localeCompare(b.judul,'id',{numeric:true}));
 const simpan=()=>{try{const o=JSON.parse(localStorage.getItem('bukuDigital')||'null');return o&&o.alamat===self.BUKU_DIGITAL_URL?{...o.d,buku:susun(o.d.buku),dariSimpanan:true}:null}catch{return null}};
 async function ambil(){
  const u=self.BUKU_DIGITAL_URL;if(!u)throw Error('Folder Drive belum dihubungkan.');
  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)&&!/^http:\/\/localhost[:/]/.test(u))throw Error('Alamat skrip di config.js harus berakhiran /exec.');
  let d;const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
- try{const r=await fetch(u+'?v=2',{signal:c.signal});d=JSON.parse(await r.text())}catch(e){throw Error(e instanceof SyntaxError?'Skrip Google belum dibuka untuk "Siapa saja". Periksa lagi deployment-nya.':navigator.onLine===false?'Tidak ada internet.':'Daftar buku belum bisa diambil. Periksa internet, lalu coba lagi.')}finally{clearTimeout(t)}
+ try{const r=await fetch(u+'?v=3',{signal:c.signal});d=JSON.parse(await r.text())}catch(e){throw Error(e instanceof SyntaxError?'Skrip Google belum dibuka untuk "Siapa saja". Periksa lagi deployment-nya.':navigator.onLine===false?'Tidak ada internet.':'Daftar buku belum bisa diambil. Periksa internet, lalu coba lagi.')}finally{clearTimeout(t)}
  if(!d||!d.ok||!Array.isArray(d.buku))throw Error(d?.galat||'Jawaban skrip Google tidak dikenali.');
  try{localStorage.setItem('bukuDigital',JSON.stringify({alamat:u,d}))}catch{}
  return{...d,buku:susun(d.buku)}}
@@ -72,6 +72,6 @@ return{unggah,hapus:(id,token)=>perintah({aksi:'hapus',id,token}),namaRapi:t=>ra
  async sampul(ids){const l=await laci(),k=i=>new URL('sampul/'+i,location.href).href,o={},cari=[];
   for(const i of ids){let a;try{a=await l?.match(k(i))}catch{}if(a&&Date.now()-a.headers.get('X-Waktu')<6048e5)o[i]=await a.text();else cari.push(i)}
   if(cari.length){const d=(await giliran(()=>minta({sampul:cari.join(',')}))).sampul;for(const[i,x]of Object.entries(d)){o[i]=x;if(x)l?.put(k(i),new Response(x,{headers:{'X-Waktu':Date.now()}})).catch(()=>{})}}return o},
- // Dipakai hanya selama skrip Google masih versi lama
- bacaLama:b=>`https://drive.google.com/file/d/${b.id}/preview`}
+ // Halaman digambar oleh Google, jadi ringan di HP. Dibuka di dalam bingkai yang tidak bisa membuka Drive.
+ bacaRingan:b=>`https://drive.google.com/file/d/${b.id}/preview`}
 })();
